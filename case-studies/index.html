@@ -80,6 +80,13 @@ a.fig{display:block}
    dims the others. Hover states wait for real mouse movement (.pointer-live), so scrolling doesn't trigger them. */
 .card{transition:opacity 500ms cubic-bezier(.4,0,.2,1)}
 @media (hover:hover){.pointer-live .grid:has(.card:hover) .card:not(:hover){opacity:.4}}
+/* card copy drops in from the top as the card enters, mirroring Home's word rise: title word by word, then the
+   activity lines; masked so each piece slides down out of its own edge */
+.drop-w{display:inline-block;overflow:hidden;vertical-align:top;padding:.08em .06em .16em 0;margin:-.08em -.06em -.16em 0}
+.drop-i{display:inline-block;transform:translateY(-115%);transition:transform 900ms cubic-bezier(.16,1,.3,1) var(--d,0ms)}
+.drop-li{overflow:hidden}
+.drop-li>.drop-i{display:block}
+.in .drop-i{transform:none}
 .wipe{clip-path:inset(0 0 100% 0)}
 .wipe.in{clip-path:inset(0 0 0 0);transition:clip-path 1400ms cubic-bezier(.77,0,.18,1)}
 .wipe img{transform:scale(1.28)}
@@ -458,8 +465,35 @@ footer.foot .body{color:var(--brand-white);max-width:30em;font:400 17px/1.5 var(
   if(!("IntersectionObserver" in W)||W.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   var figs=[].slice.call(d.querySelectorAll(".grid .card .fig"));
   figs.forEach(function(f){ f.classList.add("wipe"); });
+  /* split the copy: title into masked words, activity lines into masked lines */
+  var metas=[].slice.call(d.querySelectorAll(".grid .card .meta"));
+  metas.forEach(function(m){
+    var a=m.querySelector(".title a"), k=0;
+    if(a){
+      var orig=a.innerHTML, frag=d.createDocumentFragment();
+      [].slice.call(a.childNodes).forEach(function(n){
+        if(n.nodeType!==3){ frag.appendChild(n.cloneNode(true)); return; }
+        n.textContent.split(/(\s+)/).forEach(function(t){
+          if(!t) return;
+          if(/^\s+$/.test(t)){ frag.appendChild(d.createTextNode(t)); return; }
+          var w=d.createElement("span"); w.className="drop-w";
+          var i=d.createElement("span"); i.className="drop-i"; i.textContent=t; i.style.setProperty("--d",(k++*45)+"ms");
+          w.appendChild(i); frag.appendChild(w);
+        });
+      });
+      a.textContent=""; a.appendChild(frag);
+      /* once settled, put the plain text back so the hover underline runs unbroken */
+      var lastI=a.querySelectorAll(".drop-i"); lastI=lastI[lastI.length-1];
+      if(lastI) lastI.addEventListener("transitionend",function(){ a.innerHTML=orig; },{once:true});
+    }
+    [].slice.call(m.querySelectorAll(".activities li")).forEach(function(li,j){
+      var i=d.createElement("span"); i.className="drop-i"; i.style.setProperty("--d",(k*45+120+j*70)+"ms");
+      while(li.firstChild) i.appendChild(li.firstChild);
+      li.appendChild(i); li.classList.add("drop-li");
+    });
+  });
   var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }); },{rootMargin:"0px 0px -8% 0px"});
-  figs.forEach(function(f){ io.observe(f); });
+  figs.concat(metas).forEach(function(f){ io.observe(f); });
 })();
 </script>
 <script>
