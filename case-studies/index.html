@@ -76,7 +76,15 @@ a.fig{display:block}
 .index{padding-top:.8em;font:500 12px/1 var(--font-display);letter-spacing:.08em;color:var(--ink-muted);font-variant-numeric:tabular-nums}
 .title{grid-column:1;font:700 clamp(26px,2.7vw,38px)/1.12 var(--font-display);letter-spacing:-.02em;color:var(--ink)}
 .title a{text-decoration:none}
-.title a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.14em}
+/* thumbnails: wipe in from the top as they enter (image settles from a slight zoom), like Home; hovering a card
+   dims the others. Hover states wait for real mouse movement (.pointer-live), so scrolling doesn't trigger them. */
+.card{transition:opacity 500ms cubic-bezier(.4,0,.2,1)}
+@media (hover:hover){.pointer-live .grid:has(.card:hover) .card:not(:hover){opacity:.4}}
+.wipe{clip-path:inset(0 0 100% 0)}
+.wipe.in{clip-path:inset(0 0 0 0);transition:clip-path 1400ms cubic-bezier(.77,0,.18,1)}
+.wipe img{transform:scale(1.28)}
+.wipe.in img{transform:none;transition:transform 2000ms cubic-bezier(.16,1,.3,1)}
+.pointer-live .title a:hover,.title a:focus-visible{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.14em}
 .outcome{grid-column:1;font:700 17px/1.5 var(--font-text);color:var(--ink-muted);max-width:85%}
 .activities{grid-column:1;margin-top:8px;border-top:1px solid var(--rule)}
 .activities li{padding:8px 0;border-bottom:1px solid var(--rule);font:400 15px/1.4 var(--font-text);letter-spacing:.01em;color:var(--ink-muted)}
@@ -438,6 +446,22 @@ footer.foot .body{color:var(--brand-white);max-width:30em;font:400 17px/1.5 var(
   </div>
 </footer>
 
+<script>
+/* thumbnail wipe-in and hover gating (see the .wipe / .pointer-live rules) */
+(function(){
+  var d=document,W=window,r=d.documentElement,x=-1,y=-1;
+  addEventListener("scroll",function(){ r.classList.remove("pointer-live"); },{passive:true});
+  addEventListener("pointermove",function(e){
+    if(e.pointerType!=="mouse"||(e.clientX===x&&e.clientY===y)) return;
+    x=e.clientX; y=e.clientY; r.classList.add("pointer-live");
+  },{passive:true});
+  if(!("IntersectionObserver" in W)||W.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var figs=[].slice.call(d.querySelectorAll(".grid .card .fig"));
+  figs.forEach(function(f){ f.classList.add("wipe"); });
+  var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }); },{rootMargin:"0px 0px -8% 0px"});
+  figs.forEach(function(f){ io.observe(f); });
+})();
+</script>
 <script>
 
 /* custom cursor: dot takes the opposite of the section color (yellow/cream -> black, black -> tan, dusk -> yellow); grows into an arrow circle over case images */
